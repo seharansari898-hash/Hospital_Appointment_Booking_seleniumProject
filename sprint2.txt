@@ -1,0 +1,485 @@
+
+package com.hospital.Tests1;
+
+import java.time.Duration;
+import java.io.File;
+
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.AfterMethod;
+
+public class BaseTest {
+
+    protected WebDriver driver;
+
+    @BeforeMethod
+    public void setup() {
+
+        driver = new ChromeDriver();
+
+        driver.manage().window().maximize();
+
+        driver.manage().timeouts()
+            .implicitlyWait(Duration.ofSeconds(5));
+
+        String page = new File(
+            "C:/selenium project/File.html"
+        ).toURI().toString();
+
+        driver.get(page);
+
+        System.out.println("Hospital website opened successfully");
+    }
+
+    @AfterMethod
+    public void tearDown() {
+
+        if (driver != null) {
+            driver.quit();
+            System.out.println("Browser closed");
+        }
+    }
+}
+
+
+
+
+package com.hospital.Tests1;
+
+import org.testng.Assert;
+import org.testng.annotations.Test;
+
+public class HomePageTest extends BaseTest {
+
+    @Test
+    public void verifyHomePage() {
+
+        Assert.assertEquals(
+            driver.getTitle(),
+            "City Care Hospital"
+        );
+
+        Assert.assertTrue(
+            driver.getCurrentUrl().contains("File.html")
+        );
+
+        System.out.println("Homepage test passed");
+    }
+
+}
+
+
+
+package com.hospital.Tests1;
+
+import org.openqa.selenium.By;
+import org.testng.Assert;
+import org.testng.annotations.Test;
+
+public class DoctorDetailsTest extends BaseTest {
+
+    @Test
+    public void verifyDoctorDetails() {
+
+        int count = driver.findElements(
+            By.className("doctor-card")
+        ).size();
+
+        Assert.assertEquals(count, 3);
+
+        Assert.assertTrue(
+            driver.getPageSource()
+                  .contains("Dr. Ananya Sharma")
+        );
+
+        Assert.assertTrue(
+            driver.getPageSource()
+                  .contains("Dr. Rahul Mehta")
+        );
+
+        System.out.println("Doctor details verified");
+    }
+}
+
+
+
+
+package com.hospital.Tests1;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.support.ui.Select;
+import org.testng.Assert;
+import org.testng.annotations.Test;
+
+public class DepartmentTest extends BaseTest {
+
+    @Test
+    public void verifyDepartment() {
+
+        Select department = new Select(
+            driver.findElement(By.id("department"))
+        );
+
+        department.selectByVisibleText("Cardiology");
+
+        Assert.assertEquals(
+            department.getFirstSelectedOption().getText(),
+            "Cardiology"
+        );
+
+        System.out.println("Department selected successfully");
+    }
+}
+
+
+
+
+package com.hospital.Tests1;
+
+import org.openqa.selenium.By;
+import org.testng.Assert;
+import org.testng.annotations.Test;
+
+public class PatientDetailsTest extends BaseTest {
+
+    @Test
+    public void verifyPatientDetails() {
+
+        driver.findElement(By.id("patientName"))
+              .sendKeys("Test Patient");
+
+        driver.findElement(By.id("email"))
+              .sendKeys("test@example.com");
+
+        driver.findElement(By.id("phone"))
+              .sendKeys("9876543210");
+
+        Assert.assertEquals(
+            driver.findElement(By.id("patientName"))
+                  .getAttribute("value"),
+            "Test Patient"
+        );
+
+        Assert.assertEquals(
+            driver.findElement(By.id("email"))
+                  .getAttribute("value"),
+            "test@example.com"
+        );
+
+        System.out.println("Patient details entered successfully");
+    }
+}
+
+
+
+
+package com.hospital.Tests1;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
+import org.testng.Assert;
+import org.testng.annotations.Test;
+
+public class AppointmentValidationTest extends BaseTest {
+
+    @Test
+    public void verifyRequiredFields() {
+
+        boolean valid = (Boolean) ((JavascriptExecutor) driver)
+            .executeScript(
+                "return document.getElementById('patientName').checkValidity();"
+            );
+
+        Assert.assertFalse(valid);
+
+        System.out.println("Required field validation passed");
+    }
+
+    @Test
+    public void verifyInvalidEmail() {
+
+        driver.findElement(By.id("patientName"))
+              .sendKeys("Test Patient");
+
+        driver.findElement(By.id("email"))
+              .sendKeys("invalid-email");
+
+        boolean valid = (Boolean) ((JavascriptExecutor) driver)
+            .executeScript(
+                "return document.getElementById('email').checkValidity();"
+            );
+
+        Assert.assertFalse(valid);
+
+        System.out.println("Invalid email validation passed");
+    }
+}
+
+
+
+
+package com.hospital.Tests1;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.support.ui.Select;
+import org.testng.Assert;
+import org.testng.annotations.Test;
+
+public class AppointmentEndToEndTest extends BaseTest {
+
+    @Test
+    public void verifyAppointmentBooking() {
+
+        driver.findElement(By.id("patientName"))
+              .sendKeys("Test Patient");
+
+        driver.findElement(By.id("email"))
+              .sendKeys("sehar@123.com");
+
+        driver.findElement(By.id("phone"))
+              .sendKeys("9954120464");
+
+        Select doctor = new Select(
+            driver.findElement(By.id("doctor"))
+        );
+
+        doctor.selectByVisibleText("Dr. Ananya Sharma");
+
+        Select department = new Select(
+            driver.findElement(By.id("department"))
+        );
+
+        department.selectByVisibleText("Cardiology");
+
+        driver.findElement(By.id("appointmentDate"))
+              .sendKeys(
+                  java.time.LocalDate.now()
+                      .plusDays(1)
+                      .toString()
+              );
+
+        driver.findElement(By.id("bookButton")).click();
+
+        String message = driver.findElement(
+            By.id("confirmation")
+        ).getText();
+
+        Assert.assertEquals(
+            message,
+            "Appointment booked successfully!"
+        );
+
+        System.out.println("Appointment booking test passed");
+    }
+}
+
+
+<?xml version="1.0" encoding="UTF-8"?>
+<suite name="Hospital Suite" parallel="false">
+
+    <test name="Hospital Regression Tests">
+
+        <classes>
+             <class name="com.hospital.Tests1.BaseTest"/>
+            <class name="com.hospital.Tests1.HomePageTest"/>
+            <class name="com.hospital.Tests1.DoctorDetailsTest"/>
+            <class name="com.hospital.Tests1.DepartmentTest"/>
+            <class name="com.hospital.Tests1.PatientDetailsTest"/>
+            <class name="com.hospital.Tests1.AppointmentValidationTest"/>
+            <class name="com.hospital.Tests1.AppointmentEndToEndTest"/>
+
+    </classes>
+  </test> <!-- Test -->
+</suite> <!-- Suite -->
+
+
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.hospital</groupId>
+  <artifactId>Tests1</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+
+  <name>Tests1</name>
+  <!-- FIXME change it to the project's website -->
+  <url>http://www.example.com</url>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>17</maven.compiler.release>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.junit</groupId>
+        <artifactId>junit-bom</artifactId>
+        <version>5.11.0</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter-api</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- Source: https://mvnrepository.com/artifact/org.seleniumhq.selenium/selenium-java -->
+<dependency>
+    <groupId>org.seleniumhq.selenium</groupId>
+    <artifactId>selenium-java</artifactId>
+    <version>4.55.0</version>
+</dependency>
+        <dependency>
+    <groupId>org.slf4j</groupId>
+    <artifactId>slf4j-api</artifactId>
+    <version>2.0.20</version>
+</dependency>
+     <dependency>
+      <groupId>org.testng</groupId>
+      <artifactId>testng</artifactId>
+      <version>7.10.2</version>
+      <scope>test</scope>
+    </dependency>
+    <!-- Optionally: parameterized tests support -->
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter-params</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <pluginManagement><!-- lock down plugins versions to avoid using Maven defaults (may be moved to parent pom) -->
+      <plugins>
+        <!-- clean lifecycle, see https://maven.apache.org/ref/current/maven-core/lifecycles.html#clean_Lifecycle -->
+        <plugin>
+          <artifactId>maven-clean-plugin</artifactId>
+          <version>3.4.0</version>
+        </plugin>
+        <!-- default lifecycle, jar packaging: see https://maven.apache.org/ref/current/maven-core/default-bindings.html#Plugin_bindings_for_jar_packaging -->
+        <plugin>
+          <artifactId>maven-resources-plugin</artifactId>
+          <version>3.3.1</version>
+        </plugin>
+        <plugin>
+          <artifactId>maven-compiler-plugin</artifactId>
+          <version>3.13.0</version>
+        </plugin>
+        <plugin>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <version>3.3.0</version>
+        </plugin>
+        <plugin>
+          <artifactId>maven-jar-plugin</artifactId>
+          <version>3.4.2</version>
+        </plugin>
+        <plugin>
+          <artifactId>maven-install-plugin</artifactId>
+          <version>3.1.2</version>
+        </plugin>
+        <plugin>
+          <artifactId>maven-deploy-plugin</artifactId>
+          <version>3.1.2</version>
+        </plugin>
+        <!-- site lifecycle, see https://maven.apache.org/ref/current/maven-core/lifecycles.html#site_Lifecycle -->
+        <plugin>
+          <artifactId>maven-site-plugin</artifactId>
+          <version>3.12.1</version>
+        </plugin>
+        <plugin>
+          <artifactId>maven-project-info-reports-plugin</artifactId>
+          <version>3.6.1</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+</project>
+
+
+output:
+[RemoteTestNG] detected TestNG version 7.10.2
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Hospital website opened successfully
+Homepage test passed
+Browser closed
+Hospital website opened successfully
+Patient details entered successfully
+Browser closed
+Hospital website opened successfully
+Invalid email validation passed
+Browser closed
+Hospital website opened successfully
+Required field validation passed
+Browser closed
+Hospital website opened successfully
+Department selected successfully
+Browser closed
+Hospital website opened successfully
+Doctor details verified
+Browser closed
+Hospital website opened successfully
+Browser closed
+PASSED: com.hospital.Tests1.DepartmentTest.verifyDepartment
+PASSED: com.hospital.Tests1.DoctorDetailsTest.verifyDoctorDetails
+PASSED: com.hospital.Tests1.HomePageTest.verifyHomePage
+PASSED: com.hospital.Tests1.AppointmentValidationTest.verifyInvalidEmail
+PASSED: com.hospital.Tests1.AppointmentValidationTest.verifyRequiredFields
+PASSED: com.hospital.Tests1.PatientDetailsTest.verifyPatientDetails
+FAILED: com.hospital.Tests1.AppointmentEndToEndTest.verifyAppointmentBooking
+java.lang.AssertionError: expected [Appointment booked successfully!] but found []
+	at org.testng.Assert.fail(Assert.java:111)
+	at org.testng.Assert.failNotEquals(Assert.java:1578)
+	at org.testng.Assert.assertEqualsImpl(Assert.java:150)
+	at org.testng.Assert.assertEquals(Assert.java:132)
+	at org.testng.Assert.assertEquals(Assert.java:656)
+	at org.testng.Assert.assertEquals(Assert.java:666)
+	at com.hospital.Tests1.AppointmentEndToEndTest.verifyAppointmentBooking(AppointmentEndToEndTest.java:47)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.testng.internal.invokers.MethodInvocationHelper.invokeMethod(MethodInvocationHelper.java:141)
+	at org.testng.internal.invokers.TestInvoker.invokeMethod(TestInvoker.java:686)
+	at org.testng.internal.invokers.TestInvoker.invokeTestMethod(TestInvoker.java:230)
+	at org.testng.internal.invokers.MethodRunner.runInSequence(MethodRunner.java:63)
+	at org.testng.internal.invokers.TestInvoker$MethodInvocationAgent.invoke(TestInvoker.java:992)
+	at org.testng.internal.invokers.TestInvoker.invokeTestMethods(TestInvoker.java:203)
+	at org.testng.internal.invokers.TestMethodWorker.invokeTestMethods(TestMethodWorker.java:154)
+	at org.testng.internal.invokers.TestMethodWorker.run(TestMethodWorker.java:134)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.testng.TestRunner.privateRun(TestRunner.java:739)
+	at org.testng.TestRunner.run(TestRunner.java:614)
+	at org.testng.SuiteRunner.runTest(SuiteRunner.java:421)
+	at org.testng.SuiteRunner.runSequentially(SuiteRunner.java:413)
+	at org.testng.SuiteRunner.privateRun(SuiteRunner.java:373)
+	at org.testng.SuiteRunner.run(SuiteRunner.java:312)
+	at org.testng.SuiteRunnerWorker.runSuite(SuiteRunnerWorker.java:52)
+	at org.testng.SuiteRunnerWorker.run(SuiteRunnerWorker.java:95)
+	at org.testng.TestNG.runSuitesSequentially(TestNG.java:1274)
+	at org.testng.TestNG.runSuitesLocally(TestNG.java:1208)
+	at org.testng.TestNG.runSuites(TestNG.java:1112)
+	at org.testng.TestNG.run(TestNG.java:1079)
+	at org.testng.remote.AbstractRemoteTestNG.run(AbstractRemoteTestNG.java:115)
+	at org.testng.remote.RemoteTestNG.initAndRun(RemoteTestNG.java:293)
+	at org.testng.remote.RemoteTestNG.main(RemoteTestNG.java:91)
+
+
+===============================================
+    Default test
+    Tests run: 7, Failures: 1, Skips: 0
+===============================================
+
+
+===============================================
+Default suite
+Total tests run: 7, Passes: 6, Failures: 1, Skips: 0
+===============================================
+
